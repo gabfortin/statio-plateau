@@ -2,8 +2,8 @@ name: Mise à jour hebdomadaire des données OSM
 
 on:
   schedule:
-    - cron: "17 8 * * 1"   # every Monday, 08:17 UTC
-  workflow_dispatch:        # manual "Run workflow" button
+    - cron: "17 8 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -24,7 +24,6 @@ jobs:
           python-version: "3.12"
 
       - name: Fetch latest data from Overpass
-        # A failed fetch keeps the previous snapshot; don't fail the job for it
         run: python scripts/update_osm_data.py || echo "::warning::Some datasets could not be refreshed"
 
       - name: Commit if changed

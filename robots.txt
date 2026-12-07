@@ -1,9 +1,6 @@
-# Stationnement Plateau — https://parking.gabfortin.com
-# Tous les robots sont les bienvenus, y compris les assistants IA.
 User-agent: *
 Allow: /
 
-# Explicitly welcome AI crawlers and answer engines
 User-agent: GPTBot
 Allow: /
 

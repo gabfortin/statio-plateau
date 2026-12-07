@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""Refresh the bundled OSM snapshots in data/ from the Overpass API.
-
-The site shows these snapshots instantly, then tries Overpass in the
-background. Run manually or via .github/workflows/update-osm-data.yml.
-
-Keep the queries in sync with OVERPASS_QUERY / CYCLING_QUERY in app.js.
-"""
 import json
 import sys
 import time
@@ -33,8 +26,6 @@ out center tags;""",
 out geom;""",
 }
 
-# Public Overpass instances are frequently overloaded (timeouts, 502/504):
-# try each one several times with backoff before giving up.
 ENDPOINTS = [
     "https://overpass-api.de/api/interpreter",
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
@@ -43,7 +34,6 @@ ENDPOINTS = [
 ATTEMPTS_PER_ENDPOINT = 3
 BACKOFF_SECONDS = [10, 30, 60]
 
-# Sanity floor: never overwrite a good snapshot with a suspiciously small one
 MIN_ELEMENTS = {"parkings": 20, "cycling": 20}
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -62,7 +52,7 @@ def fetch(query):
                 if not isinstance(payload.get("elements"), list):
                     raise ValueError("no elements in response")
                 return payload["elements"]
-            except Exception as err:  # noqa: BLE001 - try the next mirror
+            except Exception as err:  # noqa: BLE001
                 last_err = err
                 print(f"  {endpoint} (try {attempt + 1}) failed: {err}", file=sys.stderr)
                 time.sleep(BACKOFF_SECONDS[attempt])
@@ -70,7 +60,6 @@ def fetch(query):
 
 
 def slim(name, elements):
-    """Drop fields the app never reads and round coordinates to ~10 cm."""
     out = []
     for e in elements:
         item = {"type": e["type"], "id": e["id"]}
@@ -84,7 +73,7 @@ def slim(name, elements):
             item.pop("tags", None)
             item["geometry"] = [{"lat": round(n["lat"], 6), "lon": round(n["lon"], 6)} for n in e.get("geometry", [])]
         out.append(item)
-    return sorted(out, key=lambda x: (x["type"], x["id"]))  # stable diffs
+    return sorted(out, key=lambda x: (x["type"], x["id"]))
 
 
 def main():
