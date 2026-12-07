@@ -117,6 +117,8 @@ sa date) si un service externe est ajouté.
 - Polices [Inter](https://rsms.me/inter/) et [Poppins](https://github.com/itfoundry/Poppins) (SIL OFL 1.1), hébergées dans `fonts/`
 - Données (et celles du fond de carte) © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)
 
+Repères dans le code : [`CODE.md`](CODE.md) (le code publié n'a pas de commentaires ; les fichiers communs sont expliqués dans `outils/communs/CODE.md`).
+
 ## Auteur
 
 Développé par [Gabriel Fortin](https://gabfortin.com), conseiller

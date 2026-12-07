@@ -1,8 +1,4 @@
-/* ── Scènes d’attente de statio-plateau (base : vendor/chargement.css, modèle outils/communs/) ──
-   ch-places : chargement des stationnements ; ch-gps : « Trier par distance ». */
 .ch-places, .ch-gps { --ch-rgb: 79, 70, 229; --ch-clair: #a5b4fc; }
-/* Stationnement :    Vue du ciel : rangées de cases, une voiture tourne, cherche et se gare ;
-   les cases libres s'allument en vert ; le panneau « P » clignote. */
 .ch-places .ch-scene { border-radius: 28px; }
 .s-sol { inset: 0; background: rgba(var(--ch-rgb), .08); }
 .s-rangee {
@@ -37,8 +33,6 @@
 }
 @keyframes s-clignote { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .s-libre { opacity: 1; } }
-/* Position :    Le point bleu de votre position émet des ondes GPS ; les stationnements
-   s'allument du plus proche au plus loin. */
 .g-rues {
   inset: -30%;
   background:

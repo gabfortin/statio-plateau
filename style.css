@@ -1,15 +1,4 @@
-/* ═══════════════════════════════════════════════════════════════════════════
-   Stationnement Plateau : système de design des cartes de Gabriel Fortin
-   (~/Developer/MAP-DESIGN-SYSTEM.md), dialecte « gf- ».
 
-   Couleur de marque : indigo, comme l'icône de l'appli. Le vert, le bleu et
-   l'orange sont réservés aux catégories de tarif (gratuit, mixte, payant).
-
-   Mode clair / sombre : suit l'appareil. Les valeurs sombres reprennent celles
-   du « dashboard verre » (requetes-311/docs/glass.css).
-   ═══════════════════════════════════════════════════════════════════════════ */
-
-/* ── Polices hébergées dans le dépôt (aucun appel à Google Fonts) ── */
 @font-face {
   font-family: 'Inter'; font-style: normal; font-display: swap; font-weight: 100 900;
   src: url('fonts/inter-latin-ext.woff2') format('woff2');
@@ -29,19 +18,18 @@
   src: url('fonts/poppins-700-latin.woff2') format('woff2');
 }
 
-/* ── Jetons : mode clair ── */
 :root {
   color-scheme: light;
 
   --brand: #4f46e5;
   --brand-dark: #4338ca;
   --brand-light: #818cf8;
-  --brand-ink: var(--brand-dark);          /* texte et liens de marque */
+  --brand-ink: var(--brand-dark);
   --brand-glow: rgba(67, 56, 202, 0.6);
 
   --ink-900: #0b1120;
   --ink-700: #33413a;
-  --ink-500: #5b6b62;                      /* ≥ 4.5:1 sur --glass-strong */
+  --ink-500: #5b6b62;
 
   --radius-lg: 22px;
   --radius-md: 14px;
@@ -55,9 +43,8 @@
   --shadow-pop: 0 20px 50px -18px rgba(11, 17, 32, 0.35);
   --ease: cubic-bezier(.16, .84, .44, 1);
   --gap: 16px;
-  --sidebar-w: 340px; /* plus large que le standard (260 px) : fiches de stationnement */
+  --sidebar-w: 340px;
 
-  /* Surfaces secondaires (absentes du standard, nécessaires au mode sombre) */
   --surface-hover: rgba(255, 255, 255, 0.55);
   --surface-active: rgba(255, 255, 255, 0.85);
   --chip: rgba(11, 17, 32, 0.06);
@@ -68,7 +55,6 @@
   --map-bg: #eef1ea;
   --tile-filter: saturate(0.3) brightness(1.05) contrast(0.9);
 
-  /* Catégories de tarif */
   --c-gratuit: #16a34a;
   --c-mixte: #2563eb;
   --c-payant: #ea580c;
@@ -78,7 +64,6 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* ── Jetons : mode sombre (valeurs du dashboard verre) ── */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
@@ -109,7 +94,6 @@
   }
 }
 
-/* ── Base ── */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; height: 100%; width: 100%; }
 html { -webkit-text-size-adjust: 100%; }
@@ -125,7 +109,6 @@ button { font: inherit; color: inherit; }
 button:disabled { cursor: default; }
 h1, h2, h3, p { margin: 0; }
 
-/* ── Accessibilité (ACCESSIBILITE.md) ── */
 :focus-visible {
   outline: 3px solid var(--brand);
   outline-offset: 2px;
@@ -146,12 +129,9 @@ h1, h2, h3, p { margin: 0; }
 }
 .skip-link:focus { transform: translateY(0); }
 
-/* ── Carte ── */
 #map { position: absolute; inset: 0; background: var(--map-bg); }
 .leaflet-container { font-family: inherit; background: var(--map-bg); }
-/* Fond OpenFreeMap (vendor/carte/) : déjà pâle (Positron) ou sombre (Dark), sans filtre */
 
-/* Chargement / erreur */
 #map-overlay {
   position: absolute; inset: 0; z-index: 800;
   display: grid; place-items: center; padding: 16px;
@@ -199,7 +179,6 @@ h1, h2, h3, p { margin: 0; }
 }
 .gf-btn-ghost:hover { background: var(--glass-strong); box-shadow: var(--shadow-soft); }
 
-/* ── Bandeau ── */
 .gf-header {
   position: fixed;
   top: calc(var(--gap) + var(--safe-top)); left: var(--gap); right: var(--gap);
@@ -245,7 +224,6 @@ h1, h2, h3, p { margin: 0; }
 }
 .gf-header-spacer { flex: 1; }
 
-/* Bouton rond secondaire du bandeau (géolocalisation) */
 .gf-icon-btn {
   position: relative;
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -272,7 +250,6 @@ h1, h2, h3, p { margin: 0; }
 }
 .gf-icon-btn.busy .btn-spinner { opacity: 1; animation: spin .7s linear infinite; }
 
-/* ── Bouton « i » + modale (patron canonique) ── */
 .gf-info-btn {
   position: relative;
   display: flex; align-items: center; justify-content: center;
@@ -326,7 +303,6 @@ h1, h2, h3, p { margin: 0; }
 }
 .gf-info-close:hover { background: var(--glass-strong); transform: scale(1.08); }
 
-/* FAQ et fiche de l'auteur dans la modale */
 .gf-faq details + details { border-top: 1px solid var(--hairline); }
 .gf-faq summary {
   list-style: none; cursor: pointer; position: relative;
@@ -362,7 +338,6 @@ h1, h2, h3, p { margin: 0; }
   .gf-info-panel { padding: 26px 20px 22px; }
 }
 
-/* ── Bouton burger du panneau ── */
 .gf-sidebar-toggle {
   position: fixed; z-index: 960;
   top: calc(var(--gap) * 2 + var(--gf-header-h, 60px) + 12px + var(--safe-top));
@@ -384,7 +359,6 @@ h1, h2, h3, p { margin: 0; }
   }
 }
 
-/* ── Panneau latéral ── */
 .gf-sidebar {
   position: fixed;
   top: calc(var(--gap) * 2 + var(--gf-header-h, 60px) + var(--safe-top)); left: var(--gap);
@@ -410,7 +384,6 @@ h1, h2, h3, p { margin: 0; }
 .gf-sidebar-header {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 18px 18px 8px;
 }
-/* Le premier titre partage sa ligne avec le burger : on lui laisse la place */
 .gf-sidebar > .gf-sidebar-header:first-child { padding-right: 60px; }
 .gf-sidebar-header h2 {
   margin: 0; font-size: .72rem; font-weight: 700; text-transform: uppercase;
@@ -421,7 +394,6 @@ h1, h2, h3, p { margin: 0; }
 .gf-sidebar-note { padding: 6px 18px 18px; font-size: .72rem; line-height: 1.5; color: var(--ink-500); }
 .gf-sidebar-note a { color: inherit; }
 
-/* Filtres de tarif (servent aussi de légende) */
 .gf-filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 14px 12px; }
 .filter-btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -446,7 +418,6 @@ h1, h2, h3, p { margin: 0; }
 .dot.payant  { background: var(--c-payant); }
 .dot.inconnu { background: var(--c-inconnu); }
 
-/* Liste des stationnements */
 .gf-park-list { list-style: none; margin: 0; padding: 2px 10px 6px; display: flex; flex-direction: column; gap: 4px; }
 .card {
   position: relative; display: block; width: 100%; text-align: left;
@@ -498,7 +469,6 @@ li:nth-child(n+5) > .card { animation-delay: .08s; }
   background: color-mix(in srgb, var(--brand) 14%, transparent); color: var(--brand-ink);
 }
 
-/* Squelettes de chargement */
 .card.skeleton { cursor: default; pointer-events: none; animation: none; }
 .card.skeleton::before { background: var(--chip); }
 .sk {
@@ -522,7 +492,6 @@ li:nth-child(n+5) > .card { animation-delay: .08s; }
   opacity: 0; pointer-events: none; transition: opacity .3s var(--ease);
 }
 
-/* ── Badge de crédits ── */
 .watermark {
   position: fixed; left: var(--gap); bottom: calc(var(--gap) + var(--safe-bottom)); z-index: 900;
   display: flex; align-items: center; gap: 8px;
@@ -547,7 +516,6 @@ li:nth-child(n+5) > .card { animation-delay: .08s; }
   body.gf-sidebar-collapsed .watermark { left: var(--gap); }
 }
 
-/* ── Leaflet ── */
 .leaflet-control-zoom {
   border: 1px solid var(--glass-border) !important; border-radius: var(--radius-sm) !important;
   background: var(--glass-strong) !important; backdrop-filter: var(--glass-blur) !important; -webkit-backdrop-filter: var(--glass-blur) !important;
@@ -569,7 +537,6 @@ li:nth-child(n+5) > .card { animation-delay: .08s; }
 .leaflet-control-attribution a { color: var(--brand-ink) !important; }
 @media (max-width: 760px) {
   .leaflet-control-zoom { display: none; }
-  /* L'attribution passe au-dessus du badge de crédits */
   .leaflet-bottom.leaflet-right { bottom: calc(52px + var(--safe-bottom)); }
 }
 
@@ -603,9 +570,8 @@ li:nth-child(n+5) > .card { animation-delay: .08s; }
 .gf-pop-row .v { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 .gf-pop .gf-btn { margin-top: 10px; min-height: 32px; padding: 6px 14px; font-size: .78rem; color: #fff !important; }
 
-/* Marqueurs en goutte (famille avant-apres / carte-au) */
 .pin-marker { position: relative; animation: marker-pop .45s var(--ease) backwards; }
-.markers-settled .pin-marker { animation: none; }  /* pop au premier chargement seulement */
+.markers-settled .pin-marker { animation: none; }
 .pin-marker .pin {
   position: relative; width: 100%; height: 100%;
   border-radius: 50% 50% 50% 0;
@@ -626,7 +592,6 @@ li:nth-child(n+5) > .card { animation-delay: .08s; }
   background: var(--pin-light); opacity: .35;
   animation: pulse-ring 2.6s ease-out infinite;
 }
-/* Quand un stationnement est sélectionné, les autres deviennent des pastilles */
 .dot-marker .pin { border-radius: 50%; transform: none; border-width: 1.5px; box-shadow: 0 2px 6px -2px var(--pin-dark); }
 .dot-marker:hover .pin { transform: scale(1.25); }
 .leaflet-marker-icon:focus-visible { outline: none; }
@@ -646,7 +611,6 @@ li:nth-child(n+5) > .card { animation-delay: .08s; }
   animation: pulse 2s infinite;
 }
 
-/* ── Notification ── */
 #toast {
   position: fixed; left: 50%; z-index: 3000;
   top: calc(var(--gap) * 2 + var(--gf-header-h, 60px) + var(--safe-top));
@@ -671,8 +635,6 @@ li:nth-child(n+5) > .card { animation-delay: .08s; }
   background: var(--map-bg); color: var(--ink-700);
 }
 
-/* ── Mobile ── */
-/* « i » à 8 px du bouton « Me supporter » (MAP-DESIGN-SYSTEM.md) : l'écart de la barre est de 14 px */
 .gf-don-btn + .gf-info-btn { margin-left: -6px; }
 
 @media (max-width: 760px) {
@@ -707,7 +669,6 @@ li:nth-child(n+5) > .card { animation-delay: .08s; }
   .card { padding-top: 12px; padding-bottom: 12px; }
 }
 
-/* ── Animations ── */
 @keyframes card-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); opacity: .3; } 40% { transform: translateY(-7px); opacity: 1; } }
 @keyframes spin { to { transform: rotate(360deg); } }

@@ -1,4 +1,3 @@
-// Plateau-Mont-Royal bounding box (south, west, north, east)
 const BOUNDS = "45.510,-73.600,45.545,-73.555";
 const PLATEAU_CENTER = [45.5245, -73.5757];
 
@@ -18,24 +17,19 @@ const CYCLING_QUERY = `[out:json][timeout:30];
 );
 out geom;`;
 
-// Main instance first, mirrors as fallback when it is overloaded
 const OVERPASS_ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
 ];
-const FETCH_TIMEOUT = 40000; // background request, Overpass can take 25 s+
+const FETCH_TIMEOUT = 40000;
 
-// Bundled snapshots (refreshed by scripts/update_osm_data.py) are shown instantly;
-// Overpass is only queried in the background to update them.
-// Keep the queries above in sync with scripts/update_osm_data.py.
 const DATASETS = {
   parkings: { cacheKey: "osm:parkings:v3", snapshot: "data/parkings.json", query: OVERPASS_QUERY },
   cycling:  { cacheKey: "osm:cycling:v2",  snapshot: "data/cycling.json",  query: CYCLING_QUERY },
 };
-const REFRESH_MIN_AGE = 60 * 60 * 1000; // don't hit Overpass if local data is < 1 h old
+const REFRESH_MIN_AGE = 60 * 60 * 1000;
 
-// ── State ──────────────────────────────────────────────────────────────────
 let map = null;
 let allParkings = [];
 const parkingsById = new Map();
@@ -52,8 +46,6 @@ const STYLE_CYCLING_DIM       = { color: "#16a34a", weight: 1,   opacity: 0.06, 
 
 const $ = (sel) => document.querySelector(sel);
 
-// ── UI helpers ─────────────────────────────────────────────────────────────
-// OSM tags are user-contributed: never inject them raw into innerHTML
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
@@ -95,10 +87,9 @@ function hideOverlay() {
   const overlay = $("#map-overlay");
   overlay.classList.add("fade-out");
   overlay.addEventListener("transitionend", () => (overlay.hidden = true), { once: true });
-  setTimeout(() => (overlay.hidden = true), 500); // in case transitionend never fires
+  setTimeout(() => (overlay.hidden = true), 500);
 }
 
-// ── Fetch ──────────────────────────────────────────────────────────────────
 function readCache(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
@@ -117,13 +108,11 @@ async function fetchWithTimeout(url, options, ms) {
   }
 }
 
-// Best local copy: whichever of the browser cache and the bundled snapshot is newer.
-// Returns { t, data } or null.
 async function loadLocal(ds) {
   const cached = readCache(ds.cacheKey);
   let snapshot = null;
   try {
-    const res = await fetch(ds.snapshot); // same request as the <link rel="preload">
+    const res = await fetch(ds.snapshot);
     if (res.ok) {
       const json = await res.json();
       if (Array.isArray(json.elements)) snapshot = { t: Date.parse(json.generated) || 0, data: json.elements };
@@ -135,7 +124,6 @@ async function loadLocal(ds) {
   return valid.sort((a, b) => b.t - a.t)[0] || null;
 }
 
-// Network only: tries each Overpass endpoint in turn, throws if all fail
 async function fetchOverpass(query) {
   if (navigator.onLine === false) throw new Error("Hors ligne");
   let lastErr = null;
@@ -156,11 +144,9 @@ async function fetchOverpass(query) {
   throw lastErr;
 }
 
-// Background update. Returns fresh elements, or null when skipped / not better.
 async function refreshFromOSM(ds, local) {
   if (local && Date.now() - local.t < REFRESH_MIN_AGE) return null;
   const elements = await fetchOverpass(ds.query);
-  // Guard against truncated/partial responses wiping out good data
   if (local && elements.length < local.data.length * 0.5) {
     console.warn(`Réponse Overpass suspecte (${elements.length} vs ${local.data.length}), ignorée`);
     return null;
@@ -169,12 +155,9 @@ async function refreshFromOSM(ds, local) {
   return elements;
 }
 
-// Order-insensitive fingerprint. Coordinates are left out on purpose: snapshots are
-// rounded, so comparing them gives false positives. A moved-only feature still
-// reaches the user on the next visit, since the fresh data is cached either way.
 function fingerprint(elements) {
   return elements.map((e) => {
-    const tags = e.geometry ? "" : JSON.stringify(e.tags || {}); // cycling snapshots drop tags
+    const tags = e.geometry ? "" : JSON.stringify(e.tags || {});
     return `${e.type}/${e.id}|${tags}|${e.geometry ? e.geometry.length : ""}`;
   }).sort().join("\n");
 }
@@ -183,7 +166,6 @@ function sameElements(a, b) {
   return !!a && !!b && a.length === b.length && fingerprint(a) === fingerprint(b);
 }
 
-// ── OSM processing ─────────────────────────────────────────────────────────
 function classifyFee(tags) {
   if (tags.fee === "yes") return "payant";
   if (tags.fee === "no") return tags.access === "customers" ? "mixte" : "gratuit";
@@ -221,7 +203,7 @@ function processElement(e) {
   const places = parseInt(tags.capacity, 10);
 
   return {
-    id: `${e.type}/${e.id}`, // node and way ids can collide
+    id: `${e.type}/${e.id}`,
     nom: buildName(tags),
     adresse: buildAddress(tags),
     type: classifyFee(tags),
@@ -248,10 +230,9 @@ function toCyclingGeoJSON(elements) {
 }
 
 function segmentNearParking(layer, center, radiusMeters) {
-  // Cheap bounding-box rejection before per-vertex haversine
   if (!layer._bbox) layer._bbox = layer.getBounds();
   const b = layer._bbox;
-  const pad = radiusMeters / 111000; // ~degrees of latitude
+  const pad = radiusMeters / 111000;
   const padLon = pad / Math.cos((center[0] * Math.PI) / 180);
   if (center[0] < b.getSouth() - pad || center[0] > b.getNorth() + pad ||
       center[1] < b.getWest() - padLon || center[1] > b.getEast() + padLon) return false;
@@ -272,11 +253,8 @@ function updateCyclingHighlight(parkingCoords) {
   });
 }
 
-// ── Map icons ──────────────────────────────────────────────────────────────
 const typeLabel = { gratuit: "Gratuit", payant: "Payant", mixte: "Mixte", inconnu: "Inconnu" };
 
-// Teardrop pins in the style of Avant / Après and carte-au: a CSS square rotated
-// -45° with one sharp corner, gradient fill, white border and a white line glyph.
 const PIN_COLORS = {
   gratuit: ["#4ade80", "#15803d"],
   mixte:   ["#60a5fa", "#1d4ed8"],
@@ -290,7 +268,6 @@ function svgGlyph(paths) {
 const GLYPH_P = svgGlyph('<path d="M8 20V4h5.5a4.5 4.5 0 0 1 0 9H8"/>');
 const GLYPH_PAID = svgGlyph('<path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>');
 
-// Icons are immutable, so build each (type, variant) once
 const iconCache = new Map();
 
 function getIcon(type, variant = "normal") {
@@ -299,7 +276,6 @@ function getIcon(type, variant = "normal") {
   return iconCache.get(key);
 }
 
-// variant: "normal" | "selected" (bigger, pulsing ring) | "small" (no info) | "dot" (another is selected)
 function makeIcon(type, variant) {
   const [light, dark] = PIN_COLORS[type] || PIN_COLORS.inconnu;
   const style = `--pin-light:${light};--pin-dark:${dark}`;
@@ -317,7 +293,6 @@ function makeIcon(type, variant) {
   }
 
   const size = { normal: 30, selected: 36, small: 22 }[variant];
-  // Rotated square: the tip sits ~41/34 of the size below the top edge
   const anchorY = Math.round((size * 41) / 34);
   const ring = variant === "selected" ? '<div class="ring"></div>' : "";
   return L.divIcon({
@@ -342,7 +317,7 @@ function updateMarkerIcons(selectedId = null) {
       pk.id === selectedId ? "selected" :
       someSelected         ? "dot" :
       isCompletelyUnknown(pk) ? "small" : "normal";
-    if (m._variant === variant) return; // skip needless DOM rebuild
+    if (m._variant === variant) return;
     m._variant = variant;
     m.setIcon(getIcon(pk.type, variant));
     m.setZIndexOffset(pk.id === selectedId ? 1000 : 0);
@@ -406,7 +381,6 @@ function deselectParking() {
   clearActiveCard();
 }
 
-// ── Geolocation ────────────────────────────────────────────────────────────
 function haversine(lat1, lon1, lat2, lon2) {
   const R = 6371000;
   const toRad = (x) => (x * Math.PI) / 180;
@@ -446,7 +420,7 @@ const SCENE_GPS = '<span class="g-rues"></span><span class="g-onde"></span><span
 
 function onGeoClick() {
   const btn = $("#geo-btn");
-  if (btn.classList.contains("busy")) return; // request already in flight
+  if (btn.classList.contains("busy")) return;
   if (userCoords) return setGeoActive(null);
 
   if (!("geolocation" in navigator)) {
@@ -458,8 +432,6 @@ function onGeoClick() {
 
   btn.classList.add("busy");
   btn.disabled = true;
-  // Attente (base commune vendor/chargement.js, scène ch-gps de chargement-scenes.css) :
-  // le point de position émet des ondes, les stationnements s'allument du plus proche au plus loin.
   const attente = window.Chargement && Chargement.creer({
     scene: SCENE_GPS, classe: "ch-gps", mode: "flottant",
     titre: "Recherche de votre position…", detail: "Puis tri des stationnements par distance",
@@ -494,21 +466,15 @@ function onGeoClick() {
   );
 }
 
-// ── Panneaux flottants vs carte ────────────────────────────────────────────
-// Même seuil que le CSS (MAP-DESIGN-SYSTEM.md) : panneau latéral à partir de 761 px
 const desktopMQ = window.matchMedia("(min-width: 761px)");
 
-// Popup auto-pan padding, mutated in place so every popup sees current values
 const popupPadTL = { x: 24, y: 24 };
 const popupPadBR = { x: 24, y: 24 };
 
-// Desktop: sidebar shown unless collapsed. Mobile: it is an overlay, never in the way once closed.
 function sidebarDocked() {
   return desktopMQ.matches && !document.body.classList.contains("gf-sidebar-collapsed");
 }
 
-// The part of the map not covered by the header and the sidebar.
-// Computed from the target layout, not from mid-transition rects.
 function visibleMapRect() {
   const header = $(".gf-header");
   const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gap")) || 16;
@@ -525,10 +491,9 @@ function syncLayoutVars() {
   popupPadTL.x = r.left + 16;
   popupPadTL.y = r.top + 16;
   popupPadBR.x = 24;
-  popupPadBR.y = desktopMQ.matches ? 24 : $(".watermark").offsetHeight + 24; // badge de crédits en bas
+  popupPadBR.y = desktopMQ.matches ? 24 : $(".watermark").offsetHeight + 24;
 }
 
-// Map centre that puts `coords` in the middle of the visible area, not behind a panel
 function visibleCenterFor(coords, zoom) {
   const r = visibleMapRect();
   const size = map.getSize();
@@ -540,7 +505,6 @@ function flyToVisible(coords, zoom, opts) {
   map.flyTo(visibleCenterFor(coords, zoom), zoom, opts);
 }
 
-// ── Render ─────────────────────────────────────────────────────────────────
 function clearActiveCard() {
   document.querySelector(".card.active")?.classList.remove("active");
 }
@@ -569,7 +533,6 @@ function render(filter) {
 
   const filtered = filter === "tous" ? allParkings : allParkings.filter((p) => p.type === filter);
 
-  // Distance computed once per parking, not on every sort comparison
   const items = filtered.map((p) => ({
     p,
     dist: userCoords ? haversine(userCoords[0], userCoords[1], p.coords[0], p.coords[1]) : null,
@@ -580,7 +543,6 @@ function render(filter) {
   $("#count-badge").textContent = "· " + filtered.length;
   $("#list-status").textContent = countText + (userCoords ? ", triés par distance" : "");
 
-  // Show/hide markers
   allParkings.forEach((p) => {
     const m = markers[p.id];
     if (!m) return;
@@ -601,7 +563,6 @@ function render(filter) {
     return;
   }
 
-  // Real <button>s (ACCESSIBILITE.md): only phrasing content inside, hence <span>s
   list.innerHTML = items.map(({ p, dist }) => `
     <li><button type="button" class="card ${p.type}${selectedParking?.id === p.id ? " active" : ""}" data-id="${esc(p.id)}">
       <span class="card-top">
@@ -621,7 +582,7 @@ function render(filter) {
 }
 
 function setFilter(filter) {
-  if (!allParkings.length) return; // guard: no data yet
+  if (!allParkings.length) return;
   document.querySelectorAll(".filter-btn").forEach((b) => {
     const on = b.dataset.filter === filter;
     b.classList.toggle("active", on);
@@ -633,18 +594,14 @@ function setFilter(filter) {
 function activateCard(card) {
   const p = parkingsById.get(card.dataset.id);
   if (!p) return;
-  // On a phone the sidebar covers the map: close it first, so the flight is visible
   if (!desktopMQ.matches) setSidebarOpenMobile(false);
   map.closePopup();
   popupOpener = usingKeyboard ? card : null;
   flyToVisible(p.coords, 17, { duration: 0.6 });
-  // Open after the flight so auto-pan doesn't fight the animation
   map.once("moveend", () => markers[p.id]?.openPopup());
   selectParking(p);
 }
 
-// ── Panneau latéral (MAP-DESIGN-SYSTEM.md) ─────────────────────────────────
-// Ouvert par défaut sur ordinateur, fermé sur téléphone.
 function setSidebarOpenMobile(open) {
   $("#gfSidebar").classList.toggle("open", open);
   $("#gfSidebarScrim").classList.toggle("open", open);
@@ -671,7 +628,6 @@ function syncSidebarState() {
   syncLayoutVars();
 }
 
-// ── Modale « À propos » ────────────────────────────────────────────────────
 function bindInfoModal() {
   const btn = $("#gfInfoBtn");
   const overlay = $("#gfInfoOverlay");
@@ -696,7 +652,6 @@ function bindInfoModal() {
         $("#gfSidebarToggle").focus();
       }
     }
-    // Keep Tab inside the dialog while it is open
     if (e.key === "Tab" && isOpen()) {
       const focusables = [...overlay.querySelectorAll("a[href], button, summary")].filter((el) => el.offsetParent !== null);
       const first = focusables[0], last = focusables[focusables.length - 1];
@@ -706,15 +661,12 @@ function bindInfoModal() {
   });
 }
 
-// ── Focus des popups au clavier (ACCESSIBILITE.md) ─────────────────────────
 let usingKeyboard = false;
-let popupOpener = null; // element to give focus back to when the popup closes
+let popupOpener = null;
 document.addEventListener("keydown", (e) => { if (e.key === "Tab" || e.key === "Enter" || e.key === " ") usingKeyboard = true; }, true);
 document.addEventListener("pointerdown", () => { usingKeyboard = false; }, true);
 
-// ── Init ───────────────────────────────────────────────────────────────────
 function bindUI() {
-  // One delegated listener instead of one per card
   $("#parking-list").addEventListener("click", (e) => {
     if (e.target.closest("[data-reset-filter]")) return setFilter("tous");
     const card = e.target.closest(".card");
@@ -743,10 +695,8 @@ function bindUI() {
 function initMap() {
   map = L.map("map", { zoomControl: false }).setView(PLATEAU_CENTER, 14);
   L.control.zoom({ position: "bottomright" }).addTo(map);
-  // Base map: OpenFreeMap (OpenStreetMap data, Positron or Dark style), added by vendor/carte/ with its credit
   map.on("click", deselectParking);
 
-  // Keyboard users land inside the popup, and go back where they were when it closes
   map.on("popupopen", (e) => {
     if (!usingKeyboard) return;
     if (!popupOpener) popupOpener = document.activeElement;
@@ -761,7 +711,6 @@ function initMap() {
 
 function showCycling(elements) {
   if (cyclingLayer) map.removeLayer(cyclingLayer);
-  // Canvas renderer: hundreds of polylines restyle much faster than SVG nodes
   cyclingLayer = L.geoJSON(toCyclingGeoJSON(elements), {
     style: STYLE_CYCLING_DEFAULT,
     renderer: L.canvas({ padding: 0.5 }),
@@ -771,9 +720,6 @@ function showCycling(elements) {
   if (selectedParking) updateCyclingHighlight(selectedParking.coords);
 }
 
-// Frame all parkings inside the area left visible by the floating panels
-// Clamped to neighbourhood zooms: on a phone, fitting everything into the small
-// visible area would zoom out to the whole island and pile up the markers.
 function fitToParkings() {
   const r = visibleMapRect();
   const size = map.getSize();
@@ -792,8 +738,6 @@ function setFreshness(t) {
   if (info) info.textContent = ` (dernière mise à jour : ${date})`;
 }
 
-// (Re)build markers and list. Safe to call again when fresher data arrives:
-// the active filter, selection and open popup are preserved.
 function showParkings(elements, t, { initial }) {
   const parkings = elements.map(processElement).filter(Boolean);
   if (!parkings.length) {
@@ -810,7 +754,6 @@ function showParkings(elements, t, { initial }) {
   allParkings = parkings;
   parkings.forEach((p) => {
     parkingsById.set(p.id, p);
-    // Popup HTML is built lazily, only when a popup actually opens
     markers[p.id] = L.marker(p.coords, { icon: getIcon(p.type), title: p.nom, riseOnHover: true })
       .on("click", () => selectParking(p))
       .bindPopup(() => popupHtml(p), {
@@ -821,7 +764,7 @@ function showParkings(elements, t, { initial }) {
   });
 
   updateFilterCounts();
-  render(activeFilter); // adds the markers matching the active filter
+  render(activeFilter);
   setFreshness(t);
 
   const reselected = selectedId && parkingsById.get(selectedId);
@@ -848,7 +791,6 @@ async function initParkings() {
   const local = await loadLocal(DATASETS.parkings);
   if (local) showParkings(local.data, local.t, { initial: true });
 
-  // Nothing local at all: the user has to wait for Overpass
   const slowTimer = !local && setTimeout(() => setStatus("Le serveur OpenStreetMap est lent, encore un instant…"), 6000);
   try {
     const fresh = await refreshFromOSM(DATASETS.parkings, local);
@@ -859,7 +801,6 @@ async function initParkings() {
       setFreshness(Date.now());
     }
   } catch (err) {
-    // OSM unreachable: keep showing the stored data silently
     console.warn("Mise à jour OSM impossible, données stockées conservées :", err);
     if (!local) throw err;
   } finally {
@@ -885,8 +826,6 @@ async function initCycling(local) {
   initMap();
   bindUI();
 
-  // Local data shows immediately; Overpass refreshes run one after the other
-  // (parkings first) to stay within Overpass rate limits.
   const cyclingLocal = loadLocal(DATASETS.cycling)
     .then((l) => { if (l) showCycling(l.data); return l; })
     .catch(() => null);
